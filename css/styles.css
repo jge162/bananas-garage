@@ -160,6 +160,14 @@ p { margin: 0 0 0.9em; }
   font-weight: 500;
 }
 .site-nav a[aria-current="page"] { background: rgba(255, 255, 255, 0.1); }
+
+/* Temporarily hide Builds and Parts links sitewide; remove this rule to restore them. */
+a[href="builds.html"],
+a[href="parts.html"],
+a[href="/builds"],
+a[href="/parts"] {
+  display: none !important;
+}
 .nav-scrim {
   position: fixed;
   inset: var(--header-h) 0 0 0;
