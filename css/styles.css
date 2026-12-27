@@ -578,11 +578,12 @@ a.ig-card:hover { color: inherit; }
 
 .prose-page { padding: 36px 0 12px; }
 
-.contact-stack { display: grid; gap: 12px; max-width: 40rem; }
+.contact-stack { display: grid; gap: 12px; max-width: 40rem; margin-inline: auto; }
 .contact-card {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  text-align: center;
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 22px;
