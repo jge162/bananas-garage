@@ -26,7 +26,8 @@ Instagram is linked, not embedded. Each card has a Reel or Post tag and a "View 
 
 Optimized files live in `img/` as JPG and WebP at about 900px wide, plus a larger width when the original is bigger:
 
-- `truck-front-900` and `truck-front-1223` (head-on; the camera original is 1223px wide). This stays the home hero.
+- `truck-hero-900` and `truck-hero-1085` (updated head-on photo; the homepage hero).
+- `truck-front-900` and `truck-front-1223` (original head-on photo, retained in the gallery).
 - `truck-side-900` and `truck-side-1800` (daylight side profile)
 - `truck-side-longbed-900` and `truck-side-longbed-1800` (longbed side by the wood gate)
 - `truck-side-dusk-900` and `truck-side-dusk-1800` (side profile at dusk)

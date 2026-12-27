@@ -699,7 +699,7 @@ a.ig-card:hover { color: inherit; }
   .hero picture img {
     width: 100%;
     height: auto;
-    aspect-ratio: 1223 / 1286;
+    aspect-ratio: 1085 / 976;
     object-fit: contain;
     object-position: center center;
   }
