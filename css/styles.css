@@ -382,6 +382,7 @@ p { margin: 0 0 0.9em; }
   background: #ddd4c6;
 }
 .split img.meet-photo {
+  aspect-ratio: 1536 / 1188;
   object-fit: contain;
   object-position: center;
 }
