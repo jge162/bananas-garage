@@ -737,6 +737,39 @@ a.ig-card:hover { color: inherit; }
     color: var(--ink);
   }
 }
+/* Mobile About and Contact: keep the complete photo visible at its natural ratio. */
+@media (max-width: 768px) {
+  .page-hero:is(.banner-dusk, .banner-rear) {
+    display: block;
+    min-height: 0;
+    overflow: visible;
+    isolation: auto;
+    color: var(--ink);
+    background: var(--bg);
+  }
+  .page-hero:is(.banner-dusk, .banner-rear) picture {
+    position: relative;
+    inset: auto;
+    z-index: auto;
+    width: 100%;
+  }
+  .page-hero:is(.banner-dusk, .banner-rear) picture img {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    object-position: center;
+  }
+  .page-hero:is(.banner-dusk, .banner-rear) .hero-shade { display: none; }
+  .page-hero:is(.banner-dusk, .banner-rear) .page-hero-copy { padding: 22px 0 22px; }
+  .page-hero:is(.banner-dusk, .banner-rear) .kicker { color: var(--accent); }
+  .page-hero:is(.banner-dusk, .banner-rear) h1 {
+    color: var(--ink);
+    text-shadow: none;
+    max-width: none;
+  }
+  .page-hero:is(.banner-dusk, .banner-rear) .lede { color: var(--ink); }
+}
 @media (max-width: 380px) {
   .bar { padding: 0 10px; }
   .logo { font-size: 0.98rem; }
