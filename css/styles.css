@@ -632,6 +632,17 @@ a.ig-card:hover { color: inherit; }
   overflow-wrap: anywhere;
   color: var(--ink);
 }
+.social-line {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.social-icon {
+  width: 1.2em;
+  height: 1.2em;
+  flex: 0 0 auto;
+}
 
 .site-footer {
   border-top: 1px solid var(--line);
