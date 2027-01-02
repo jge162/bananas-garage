@@ -430,6 +430,15 @@ a[href="/parts"] {
 }
 .photo-strip::-webkit-scrollbar { display: none; }
 .photo-strip.is-auto-reel { scroll-snap-type: none; }
+.photo-strip.is-auto-reel { overflow-anchor: none; }
+.photo-track {
+  display: flex;
+  gap: 10px;
+  position: relative;
+  flex: 0 0 100%;
+  min-width: 0;
+}
+.photo-strip.is-moving .photo-track { will-change: transform; }
 .reel-toggle {
   border: 0;
   background: transparent;

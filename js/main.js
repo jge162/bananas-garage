@@ -131,6 +131,7 @@
   }
 
   function open(i, opener) {
+    stopMotion();
     trigger = opener || null;
     show(i);
     if (!dialog.open) {
@@ -197,22 +198,25 @@
   }, { passive: true });
 
 
-  // Keep the reel moving gently, with a seamless repeat of the first three cards.
+  // Animate the whole track on the compositor rather than stepping scrollLeft.
   var strip = document.querySelector(".photo-strip");
   var hint = document.querySelector(".scroll-hint");
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   var paused = reduced.matches;
-  var manualUntil = 0;
   var pointerDown = false;
   var inView = !("IntersectionObserver" in window);
+  var track = null;
   var loopStart = null;
-  var lastFrame = 0;
-  var carry = 0;
-  var frame = 0;
+  var motion = null;
+  var loopWidth = 0;
+  var duration = 0;
+  var resumeTimer = null;
+  var speed = 22; // CSS pixels per second
   var control = document.createElement("button");
   control.type = "button";
   control.className = "scroll-hint reel-toggle";
-  if (hint) hint.replaceWith(control);
+  var canAnimate = typeof strip.animate === "function" && buttons.length >= 4;
+  if (canAnimate && hint) hint.replaceWith(control);
 
   function updateControl() {
     control.textContent = paused ? "Resume scroll" : "Pause scroll";
@@ -220,7 +224,11 @@
   }
 
   function ensureLoop() {
-    if (loopStart || buttons.length < 4) return;
+    if (track || !canAnimate) return;
+    track = document.createElement("div");
+    track.className = "photo-track";
+    while (strip.firstElementChild) track.appendChild(strip.firstElementChild);
+    strip.appendChild(track);
     for (var i = 0; i < 3; i++) {
       var figure = buttons[i].closest("figure").cloneNode(true);
       var cloneButton = figure.querySelector(".photo-zoom");
@@ -231,30 +239,60 @@
           open(photoIndex, buttons[photoIndex]);
         });
       })(i, cloneButton);
-      strip.appendChild(figure);
+      track.appendChild(figure);
       if (i === 0) loopStart = figure;
     }
     strip.classList.add("is-auto-reel");
   }
 
-  function deferMotion(ms) {
-    manualUntil = Math.max(manualUntil, performance.now() + ms);
-    carry = 0;
+  // Transfer the animated position to the native scroller without a visible jump.
+  function stopMotion() {
+    if (!motion) return;
+    var time = Number(motion.currentTime) || 0;
+    var position = ((time % duration + duration) % duration) / duration * loopWidth;
+    motion.cancel();
+    motion = null;
+    strip.classList.remove("is-moving");
+    strip.scrollLeft = position;
+  }
+
+  function startMotion() {
+    if (!canAnimate || motion || paused || dialog.open || document.hidden || !inView || pointerDown) return;
+    ensureLoop();
+    if (!loopStart) return;
+    loopWidth = loopStart.getBoundingClientRect().left - track.firstElementChild.getBoundingClientRect().left;
+    if (loopWidth <= 0) return;
+    duration = loopWidth / speed * 1000;
+    var position = ((strip.scrollLeft % loopWidth) + loopWidth) % loopWidth;
+    strip.scrollLeft = 0;
+    strip.classList.add("is-moving");
+    motion = track.animate([
+      { transform: "translate3d(0, 0, 0)" },
+      { transform: "translate3d(" + (-loopWidth) + "px, 0, 0)" }
+    ], { duration: duration, iterations: Infinity, easing: "linear" });
+    motion.currentTime = position / speed * 1000;
+  }
+
+  function scheduleResume(ms) {
+    clearTimeout(resumeTimer);
+    stopMotion();
+    resumeTimer = setTimeout(startMotion, ms);
   }
 
   control.addEventListener("click", function () {
     paused = !paused;
-    if (!paused) {
-      ensureLoop();
-      manualUntil = 0;
-    }
+    clearTimeout(resumeTimer);
+    if (paused) stopMotion();
+    else startMotion();
     updateControl();
   });
   updateControl();
-  if (!paused) ensureLoop();
 
   function onReducedChange(event) {
-    if (event.matches) paused = true;
+    if (event.matches) {
+      paused = true;
+      stopMotion();
+    }
     updateControl();
   }
   if (reduced.addEventListener) reduced.addEventListener("change", onReducedChange);
@@ -263,49 +301,40 @@
   if ("IntersectionObserver" in window) {
     var observer = new IntersectionObserver(function (entries) {
       inView = entries[0].isIntersecting;
+      if (inView) startMotion();
+      else stopMotion();
     }, { threshold: 0.1 });
     observer.observe(strip);
   }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stopMotion();
+    else startMotion();
+  });
 
   strip.addEventListener("pointerdown", function () {
     pointerDown = true;
-    deferMotion(1800);
+    scheduleResume(1600);
   }, { passive: true });
   function releasePointer() {
     if (!pointerDown) return;
     pointerDown = false;
-    deferMotion(1800);
+    scheduleResume(1600);
   }
   window.addEventListener("pointerup", releasePointer, { passive: true });
   window.addEventListener("pointercancel", releasePointer, { passive: true });
-  strip.addEventListener("wheel", function () { deferMotion(1800); }, { passive: true });
-  strip.addEventListener("keydown", function () { deferMotion(3500); });
+  window.addEventListener("blur", releasePointer);
+  strip.addEventListener("wheel", function () { scheduleResume(1600); }, { passive: true });
+  strip.addEventListener("keydown", function () { scheduleResume(2500); });
+  strip.addEventListener("scroll", function () {
+    if (!motion && !paused && !dialog.open) scheduleResume(1500);
+  }, { passive: true });
+  window.addEventListener("resize", function () { scheduleResume(250); });
   dialog.addEventListener("close", function () {
-    manualUntil = 0;
+    clearTimeout(resumeTimer);
     pointerDown = false;
-    carry = 0;
+    startMotion();
   });
-
-  function animate(now) {
-    var dt = lastFrame ? Math.min(now - lastFrame, 50) : 0;
-    lastFrame = now;
-    if (!paused && !dialog.open && !document.hidden && inView && !pointerDown && now >= manualUntil && loopStart) {
-      carry += dt * 0.018; // 18 pixels per second
-      var move = Math.floor(carry);
-      if (move > 0) {
-        carry -= move;
-        var loopWidth = loopStart.getBoundingClientRect().left - strip.firstElementChild.getBoundingClientRect().left;
-        if (loopWidth > 0) {
-          var nextLeft = strip.scrollLeft + move;
-          strip.scrollLeft = nextLeft >= loopWidth ? nextLeft % loopWidth : nextLeft;
-        }
-      }
-    } else {
-      carry = 0;
-    }
-    frame = window.requestAnimationFrame(animate);
-  }
-  frame = window.requestAnimationFrame(animate);
+  startMotion();
 
   dialog.addEventListener("touchend", function (event) {
     if (!touchStart || !event.changedTouches.length) return;
