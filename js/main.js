@@ -202,7 +202,7 @@
   var strip = document.querySelector(".photo-strip");
   var hint = document.querySelector(".scroll-hint");
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-  var paused = reduced.matches;
+  var paused = true;
   var pointerDown = false;
   var inView = !("IntersectionObserver" in window);
   var track = null;
@@ -219,8 +219,8 @@
   if (canAnimate && hint) hint.replaceWith(control);
 
   function updateControl() {
-    control.textContent = paused ? "Resume scroll" : "Pause scroll";
-    control.setAttribute("aria-label", paused ? "Resume automatic photo scrolling" : "Pause automatic photo scrolling");
+    control.textContent = paused ? "Play to scroll" : "Pause scroll";
+    control.setAttribute("aria-label", paused ? "Play automatic photo scrolling" : "Pause automatic photo scrolling");
   }
 
   function ensureLoop() {
