@@ -219,7 +219,7 @@
   if (canAnimate && hint) hint.replaceWith(control);
 
   function updateControl() {
-    control.textContent = paused ? "Play to scroll" : "Pause scroll";
+    control.textContent = paused ? "Play to Scroll (Or Swipe)" : "Pause scroll";
     control.setAttribute("aria-label", paused ? "Play automatic photo scrolling" : "Pause automatic photo scrolling");
   }
 
