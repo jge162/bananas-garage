@@ -170,7 +170,7 @@
   dialog.addEventListener("close", function () {
     document.documentElement.classList.remove("lightbox-open");
     photo.removeAttribute("src");
-    if (trigger) trigger.focus();
+    if (trigger) trigger.focus({ preventScroll: true });
   });
 
   dialog.addEventListener("keydown", function (event) {
@@ -195,6 +195,117 @@
     }
     touchStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
   }, { passive: true });
+
+
+  // Keep the reel moving gently, with a seamless repeat of the first three cards.
+  var strip = document.querySelector(".photo-strip");
+  var hint = document.querySelector(".scroll-hint");
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var paused = reduced.matches;
+  var manualUntil = 0;
+  var pointerDown = false;
+  var inView = !("IntersectionObserver" in window);
+  var loopStart = null;
+  var lastFrame = 0;
+  var carry = 0;
+  var frame = 0;
+  var control = document.createElement("button");
+  control.type = "button";
+  control.className = "scroll-hint reel-toggle";
+  if (hint) hint.replaceWith(control);
+
+  function updateControl() {
+    control.textContent = paused ? "Resume scroll" : "Pause scroll";
+    control.setAttribute("aria-label", paused ? "Resume automatic photo scrolling" : "Pause automatic photo scrolling");
+  }
+
+  function ensureLoop() {
+    if (loopStart || buttons.length < 4) return;
+    for (var i = 0; i < 3; i++) {
+      var figure = buttons[i].closest("figure").cloneNode(true);
+      var cloneButton = figure.querySelector(".photo-zoom");
+      cloneButton.tabIndex = -1;
+      figure.setAttribute("aria-hidden", "true");
+      (function (photoIndex, button) {
+        button.addEventListener("click", function () {
+          open(photoIndex, buttons[photoIndex]);
+        });
+      })(i, cloneButton);
+      strip.appendChild(figure);
+      if (i === 0) loopStart = figure;
+    }
+    strip.classList.add("is-auto-reel");
+  }
+
+  function deferMotion(ms) {
+    manualUntil = Math.max(manualUntil, performance.now() + ms);
+    carry = 0;
+  }
+
+  control.addEventListener("click", function () {
+    paused = !paused;
+    if (!paused) {
+      ensureLoop();
+      manualUntil = 0;
+    }
+    updateControl();
+  });
+  updateControl();
+  if (!paused) ensureLoop();
+
+  function onReducedChange(event) {
+    if (event.matches) paused = true;
+    updateControl();
+  }
+  if (reduced.addEventListener) reduced.addEventListener("change", onReducedChange);
+  else if (reduced.addListener) reduced.addListener(onReducedChange);
+
+  if ("IntersectionObserver" in window) {
+    var observer = new IntersectionObserver(function (entries) {
+      inView = entries[0].isIntersecting;
+    }, { threshold: 0.1 });
+    observer.observe(strip);
+  }
+
+  strip.addEventListener("pointerdown", function () {
+    pointerDown = true;
+    deferMotion(1800);
+  }, { passive: true });
+  function releasePointer() {
+    if (!pointerDown) return;
+    pointerDown = false;
+    deferMotion(1800);
+  }
+  window.addEventListener("pointerup", releasePointer, { passive: true });
+  window.addEventListener("pointercancel", releasePointer, { passive: true });
+  strip.addEventListener("wheel", function () { deferMotion(1800); }, { passive: true });
+  strip.addEventListener("keydown", function () { deferMotion(3500); });
+  dialog.addEventListener("close", function () {
+    manualUntil = 0;
+    pointerDown = false;
+    carry = 0;
+  });
+
+  function animate(now) {
+    var dt = lastFrame ? Math.min(now - lastFrame, 50) : 0;
+    lastFrame = now;
+    if (!paused && !dialog.open && !document.hidden && inView && !pointerDown && now >= manualUntil && loopStart) {
+      carry += dt * 0.018; // 18 pixels per second
+      var move = Math.floor(carry);
+      if (move > 0) {
+        carry -= move;
+        var loopWidth = loopStart.getBoundingClientRect().left - strip.firstElementChild.getBoundingClientRect().left;
+        if (loopWidth > 0) {
+          var nextLeft = strip.scrollLeft + move;
+          strip.scrollLeft = nextLeft >= loopWidth ? nextLeft % loopWidth : nextLeft;
+        }
+      }
+    } else {
+      carry = 0;
+    }
+    frame = window.requestAnimationFrame(animate);
+  }
+  frame = window.requestAnimationFrame(animate);
 
   dialog.addEventListener("touchend", function (event) {
     if (!touchStart || !event.changedTouches.length) return;
