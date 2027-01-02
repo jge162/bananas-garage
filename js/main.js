@@ -211,7 +211,7 @@
   var loopWidth = 0;
   var duration = 0;
   var resumeTimer = null;
-  var speed = 22; // CSS pixels per second
+  var speed = 44; // CSS pixels per second
   var control = document.createElement("button");
   control.type = "button";
   control.className = "scroll-hint reel-toggle";
